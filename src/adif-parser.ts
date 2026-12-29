@@ -87,6 +87,11 @@ export class AdifParser {
       return true;
     }
     const endTag = this.adi.indexOf('>', startTag);
+    if (endTag === -1) {
+      // The data ends in the middle of a tag
+      this.cursor = this.adi.length;
+      return true;
+    }
     const tagParts = this.adi.substring(startTag + 1, endTag).split(':');
     if (
       tagParts[0].toLowerCase() === 'eor' ||
@@ -109,7 +114,8 @@ export class AdifParser {
       );
     }
     const fieldName = tagParts[0].toLowerCase();
-    const width = +tagParts[1];
+    // Negative and non-numeric widths read as zero, so the cursor always moves forward
+    const width = Math.max(+tagParts[1] || 0, 0);
     record[fieldName] = this.adi.substr(endTag + 1, width);
     this.cursor = endTag + 1 + width;
     return false;

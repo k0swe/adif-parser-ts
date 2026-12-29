@@ -83,6 +83,39 @@ describe('AdifParser', () => {
     ).toThrow('Encountered field tag without enough parts near char 15');
   });
 
+  it('can read fields with a negative width as empty', () => {
+    // Reaches back to the start of its own tag
+    expect(
+      AdifParser.parseAdi(`<CALL:-9>J72IMS <BAND:3>20m <eor>
+<CALL:4>KK9A <eor>`),
+    ).toEqual({ records: [{ call: '', band: '20m' }, { call: 'KK9A' }] });
+
+    // Reaches back into the previous record
+    expect(
+      AdifParser.parseAdi(`<CALL:6>J72IMS <eor>
+<CALL:-30>KK9A <BAND:3>20m <eor>`),
+    ).toEqual({ records: [{ call: 'J72IMS' }, { call: '', band: '20m' }] });
+  });
+
+  it('can read fields with a non-numeric width as empty', () => {
+    expect(
+      AdifParser.parseAdi(`<CALL:abc>J72IMS <BAND:3>20m <eor>
+<CALL:4>KK9A <eor>`),
+    ).toEqual({ records: [{ call: '', band: '20m' }, { call: 'KK9A' }] });
+  });
+
+  it('can parse an ADI that ends in the middle of a tag', () => {
+    expect(
+      AdifParser.parseAdi(`Generated on 2011-11-22 at 02:15:23Z for WN4AZY
+<EOH>
+<CALL:6>J72IMS <QSO_DATE:8>20200328 <eor>
+<CALL:4>KK9A <QSO_DA`),
+    ).toEqual({
+      header: { text: 'Generated on 2011-11-22 at 02:15:23Z for WN4AZY' },
+      records: [{ call: 'J72IMS', qso_date: '20200328' }, { call: 'KK9A' }],
+    });
+  });
+
   it('can ignore type indicators', () => {
     expect(
       AdifParser.parseAdi(`<CALL:6:s>J72IMS <QSO_DATE:8:d>20200328`),
