@@ -246,12 +246,33 @@ describe('AdifFormatter', () => {
 `);
   });
 
+  it('can format the same ADI twice without changing its header', () => {
+    const header = { text: 'My Log', adif_ver: '3.1.4' };
+    const obj = { header, records: [{ call: 'W1AW' }] };
+    const original = JSON.parse(JSON.stringify(obj));
+    const expected =
+      'My Log\n<adif_ver:5>3.1.4\n<eoh>\n\n<call:4>W1AW\n<eor>\n';
+
+    for (let i = 0; i < 2; i++) {
+      expect(AdifFormatter.formatAdi(obj)).toEqual(expected);
+      expect(obj.header).toBe(header);
+      expect(obj).toStrictEqual(original);
+    }
+  });
+
+  it('can format a frozen header without records', () => {
+    const header = Object.freeze({ text: 'My Log', adif_ver: '3.1.4' });
+    expect(AdifFormatter.formatAdi({ header })).toEqual(
+      'My Log\n<adif_ver:5>3.1.4\n<eoh>\n',
+    );
+  });
+
   it('can format degenerate examples', () => {
     expect(AdifFormatter.formatAdi({})).toEqual('');
     expect(AdifFormatter.formatAdi({ records: [] })).toEqual('');
-    expect(AdifFormatter.formatAdi({ header: { text: '' } })).toEqual(
-      '<eoh>\n',
-    );
+    const header = { text: '' };
+    expect(AdifFormatter.formatAdi({ header })).toEqual('<eoh>\n');
+    expect(header).toStrictEqual({ text: '' });
   });
 
   it('can round-trip the ADI sample from the ADIF spec', () => {
@@ -261,9 +282,9 @@ describe('AdifFormatter', () => {
     const adiContent = fs.readFileSync('test/data/spec-sample.out.adi', {
       encoding: 'ascii',
     });
-    expect(AdifFormatter.formatAdi(JSON.parse(jsonContent))).toEqual(
-      adiContent,
-    );
+    const sample = JSON.parse(jsonContent);
+    expect(AdifFormatter.formatAdi(sample)).toEqual(adiContent);
+    expect(AdifFormatter.formatAdi(sample)).toEqual(adiContent);
   });
 
   it('can round-trip JSON from QRZ.com', () => {
