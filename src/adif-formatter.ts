@@ -17,10 +17,15 @@ export class AdifFormatter {
     // From just a moment of research, string concatenation should have OK
     // performance. Maybe do testing and reconsider.
     let buffer = '';
-    if (this.obj.header !== undefined) {
-      buffer += this.obj.header.text + '\n';
-      const restOfHeader = this.obj.header;
-      delete restOfHeader.text;
+    const header = this.obj.header;
+    if (header !== undefined) {
+      buffer += header.text + '\n';
+      const restOfHeader: typeof header = Object.create(null);
+      for (const key of Object.keys(header)) {
+        if (key !== 'text') {
+          restOfHeader[key] = header[key];
+        }
+      }
       buffer += AdifFormatter.formatTags(restOfHeader);
       buffer += '<eoh>\n\n';
     }
